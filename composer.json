@@ -54,12 +54,12 @@
     "wp-theme/twentytwentyfour": "^1.0",
     "roots/acorn": "^5.0",
     "wp-plugin/wp-graphql": "^2",
-    "wp-plugin/wpgraphql-acf": "^2.7",
+    "wp-plugin/wpgraphql-acf": "^3",
     "wpengine/wp-graphql-content-blocks": "*",
     "wp-plugin/webp-uploads": "^2",
     "log1x/poet": "^2",
     "yoast/wordpress-seo": "^28",
-    "ashhitch/wp-graphql-yoast-seo": "^5",
+    "ashhitch/wp-graphql-yoast-seo": "^6",
     "wp-plugin/simple-custom-post-order": "^2",
     "wpengine/advanced-custom-fields-pro": "^6",
     "appsero/client": "2.0.4 as 1.2.1"
@@ -72,7 +72,7 @@
     "optimize-autoloader": true,
     "preferred-install": "dist",
     "platform": {
-      "php": "8.4.1"
+      "php": "8.4.28"
     },
     "allow-plugins": {
       "composer/installers": true,

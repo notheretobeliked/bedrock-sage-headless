@@ -28,3 +28,8 @@ auth.json
 
 # WP-CLI
 wp-cli.local.yml
+
+# sync.sh: local dumps to import, temp export, and pre-reset backups
+.db-imports/
+temp_export_import.sql
+*-backup-*.sql

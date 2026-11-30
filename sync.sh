@@ -11,9 +11,16 @@ STAGSITE="https://staging.example.com"
 # PRODDIR="user@example.com:/home/user/example.com/shared/uploads/"
 # PRODSITE="https://example.com"
 
+# Drop a .sql / .sql.gz / .tar.gz dump in here to import it instead of a live
+# wp-cli export from the source environment.
+DB_IMPORTS_DIR=".db-imports"
+TEMP_SQL="./temp_export_import.sql"
+
 FROM=$1
 TO=$2
 
+# Resolve the real host from a site value (rsync remote, URL, bare domain, or
+# local path) so the confirmation banner shows where data is actually going.
 extract_host() {
   local target="$1"
 
@@ -32,6 +39,13 @@ extract_host() {
     return
   fi
 
+  # Bare hostname/domain (no path separator)
+  if [[ "$target" != */* ]]; then
+    echo "$target"
+    return
+  fi
+
+  # Local filesystem path
   echo "localhost"
 }
 
@@ -56,23 +70,52 @@ echo "    to site:    $TOSITE ($TO_SITE_HOST)"
 echo "  Upload sync:  $FROMDIR ($FROM_UPLOAD_HOST) -> $TODIR ($TO_UPLOAD_HOST)"
 echo "=============================================================="
 
+# Offer the newest local dump, if there is one.
+USE_LOCAL_DB="n"
+LATEST_DB=$(ls -t "$DB_IMPORTS_DIR"/*.sql "$DB_IMPORTS_DIR"/*.gz 2>/dev/null | head -n 1)
+if [[ -n "$LATEST_DB" ]]; then
+  echo ""
+  echo "Local database dump found:"
+  echo "  $(basename "$LATEST_DB") (modified: $(date -r "$LATEST_DB" "+%Y-%m-%d %H:%M"))"
+  read -r -p "Import this file instead of exporting from @$FROM? [y/N] " USE_LOCAL_DB
+fi
+
 read -r -p "Reset the $TO database and sync $DIR from $FROM? [y/N] " response
 read -r -p "Sync the uploads folder? [y/N] " uploads
 
+# Write the source database to $TEMP_SQL: the chosen local dump, or a live export.
+# PHP warnings and the MariaDB 10.6+ sandbox directive are stripped either way,
+# since wp db import rejects both.
+prepare_sql() {
+  if [[ "$USE_LOCAL_DB" =~ ^([yY][eE][sS]|[yY])$ ]]; then
+    echo "Using local dump: $(basename "$LATEST_DB")" >&2
+    if [[ "$LATEST_DB" == *.tar.gz ]]; then
+      local inner
+      inner=$(tar -tzf "$LATEST_DB" | grep '\.sql$' | head -n 1)
+      [[ -n "$inner" ]] || { echo "Error: no .sql file inside $LATEST_DB" >&2; return 1; }
+      tar -xzOf "$LATEST_DB" "$inner"
+    elif [[ "$LATEST_DB" == *.gz ]]; then
+      gunzip -c "$LATEST_DB"
+    else
+      cat "$LATEST_DB"
+    fi
+  else
+    echo "Exporting db from @$FROM" >&2
+    wp "@$FROM" db export --path=web/wp - 2>/dev/null
+  fi | grep -v -E '^(PHP )?(Deprecated|Warning|Notice):|^/\*M!999999' > "$TEMP_SQL"
+}
+
 if [[ "$response" =~ ^([yY][eE][sS]|[yY])$ ]]; then
-  echo "Exporting $TO db" &&
-  wp "@$TO" db export $TO-backup.sql --path=web/wp &&
+  echo "Backing up $TO db" &&
+  wp "@$TO" db export "${TO}-backup-$(date +%Y%m%d_%H%M%S).sql" --path=web/wp &&
+  prepare_sql &&
   echo "Resetting $TO db" &&
   wp "@$TO" db reset --yes --path=web/wp &&
-  echo "Exporting db from @$FROM to @$TO" &&
-  wp "@$FROM" db export --path=web/wp - > ./temp_export_import.sql &&
-  # MariaDB 10.6+ can prepend a sandbox directive comment that wp db import rejects.
-  # Strip it from the first line only when present.
-  sed -i.bak '1s|^/\*M!999999\\- enable the sandbox mode \*/[[:space:]]*$||' ./temp_export_import.sql &&
-  rm -f ./temp_export_import.sql.bak &&
-  cat ./temp_export_import.sql | wp "@$TO" db import - --path=web/wp &&
+  echo "Importing into @$TO" &&
+  wp "@$TO" db import - --path=web/wp < "$TEMP_SQL" &&
+  rm -f "$TEMP_SQL" &&
   echo "Modifying $TO db" &&
-  wp "@$TO" search-replace $FROMSITE $TOSITE --recurse-objects --skip-columns=guid --path=web/wp
+  wp "@$TO" search-replace "$FROMSITE" "$TOSITE" --all-tables --precise --recurse-objects --skip-columns=guid --path=web/wp
 fi
 if [[ "$uploads" =~ ^([yY][eE][sS]|[yY])$ ]]; then
   rsync -az --progress "$FROMDIR" "$TODIR"

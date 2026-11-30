@@ -34,10 +34,7 @@ add_action('wp_after_insert_post', function ($post_id, $post, $update, $post_bef
         return;
     }
 
-    $types = get_post_types(['public' => true]);
-    unset($types['attachment']);
-    $types = apply_filters('sage/frontend_rebuild_post_types', array_values($types));
-    if (!in_array($post->post_type, $types, true)) {
+    if (!rebuilds_frontend($post->post_type)) {
         return;
     }
 
@@ -49,6 +46,36 @@ add_action('wp_after_insert_post', function ($post_id, $post, $update, $post_bef
 
     schedule_frontend_rebuild();
 }, 10, 4);
+
+/**
+ * Permanently deleting a published post skips the trash, so wp_after_insert_post
+ * never fires (REST force=true, `wp post delete --force`, EMPTY_TRASH_DAYS=0, post
+ * types without a trash). Rebuild for those too.
+ */
+add_action('before_delete_post', function ($post_id, $post) {
+    if (!$post || $post->post_status !== 'publish' || wp_is_post_revision($post_id) || wp_is_post_autosave($post_id)) {
+        return;
+    }
+
+    if (!rebuilds_frontend($post->post_type)) {
+        return;
+    }
+
+    schedule_frontend_rebuild();
+}, 10, 2);
+
+/**
+ * Whether changes to this post type affect the frontend: every public type except
+ * attachments, narrowed or extended with `sage/frontend_rebuild_post_types`.
+ */
+function rebuilds_frontend(string $post_type): bool
+{
+    $types = get_post_types(['public' => true]);
+    unset($types['attachment']);
+    $types = apply_filters('sage/frontend_rebuild_post_types', array_values($types));
+
+    return in_array($post_type, $types, true);
+}
 
 /**
  * Queue a frontend rebuild (no-op outside staging/production or without a hook URL).

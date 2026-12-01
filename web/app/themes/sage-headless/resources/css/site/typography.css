@@ -1,10 +1,12 @@
 /*
- * SITE-OWNED, shared with the frontend (src/site/typography.css): keep the two
- * copies identical. Base styles for bare prose elements, so the block editor and
- * the live site read the same.
+ * SITE-OWNED, and shared: this file is byte-identical in the frontend
+ * (src/site/typography.css) and the backend theme
+ * (resources/css/site/typography.css). Edit one and copy it to the other.
  *
- * In @layer components so the rules beat Tailwind's preflight reset (which strips
- * heading sizes and paragraph margins) while utility classes still override them.
+ * Base styles for bare prose elements, so the block editor and the live site
+ * read the same. In @layer components so the rules beat Tailwind's preflight
+ * reset (which strips heading sizes and paragraph margins) while utility
+ * classes still override them.
  */
 @layer components {
 	p {

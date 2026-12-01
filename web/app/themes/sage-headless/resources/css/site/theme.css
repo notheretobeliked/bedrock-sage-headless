@@ -1,8 +1,11 @@
 /*
- * SITE-OWNED, shared with the frontend (src/site/theme.css): keep the two copies
- * identical. The site's design tokens. The backend build turns the colors, fonts
- * and font sizes into the block editor's palette (theme.json), and both sides
- * take the content widths from here.
+ * SITE-OWNED, and shared: this file is byte-identical in the frontend
+ * (src/site/theme.css) and the backend theme (resources/css/site/theme.css).
+ * Edit one and copy it to the other.
+ *
+ * The site's design tokens. The backend build turns the colors, fonts and font
+ * sizes into the block editor's palette (theme.json), and both sides take the
+ * content widths from here.
  */
 @theme {
 	--font-sans: Inter, sans-serif;

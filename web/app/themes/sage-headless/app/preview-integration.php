@@ -23,78 +23,127 @@ function get_frontend_urls() {
     ];
 }
 
+/** How long a preview token works. The frontend fetches a fresh one when it expires. */
+const PREVIEW_TOKEN_LIFETIME = 15 * MINUTE_IN_SECONDS;
+
 /**
- * Generate a preview token for authenticated users
+ * Transient name for a token. Only a hash is stored, so reading the database
+ * (or a backup of it) doesn't yield usable tokens.
+ */
+function preview_token_key($token) {
+    return 'preview_token_' . hash('sha256', (string) $token);
+}
+
+/**
+ * Generate a preview token for one post.
+ *
+ * A token lets its holder read that post (and its revisions) over GraphQL for
+ * PREVIEW_TOKEN_LIFETIME. It is not a login: it grants nothing else.
  */
 function generate_preview_token($post_id = null) {
-    if (!is_user_logged_in()) {
+    $post_id = (int) $post_id;
+
+    if (!$post_id || !is_user_logged_in() || !current_user_can('edit_post', $post_id)) {
         return false;
     }
-    
-    $user = wp_get_current_user();
-    
-    // Check if user can edit posts/pages
-    if (!current_user_can('edit_posts') && !current_user_can('edit_pages')) {
-        return false;
-    }
-    
-    // Generate a short, random token
+
     $token = wp_generate_password(32, false);
-    
-    // Store the actual data in the transient
-    $token_data = array(
-        'user_id' => $user->ID,
+
+    set_transient(preview_token_key($token), [
+        'user_id' => get_current_user_id(),
         'post_id' => $post_id,
         'timestamp' => time(),
-        'can_edit_posts' => current_user_can('edit_posts'),
-        'can_edit_pages' => current_user_can('edit_pages')
-    );
-    
-    // Store token in transient for validation (expires in 1 hour)
-    set_transient('preview_token_' . $token, $token_data, HOUR_IN_SECONDS);
-    
+    ], PREVIEW_TOKEN_LIFETIME);
+
     return $token;
 }
 
 /**
- * Check if user is authenticated via preview token
+ * The preview token sent with this request, or ''. Header only: a token in a URL
+ * ends up in server logs and browser history.
+ */
+function get_preview_token_from_request() {
+    return (string) ($_SERVER['HTTP_X_PREVIEW_TOKEN'] ?? '');
+}
+
+/**
+ * The data behind a valid preview token (user_id, post_id), or null.
+ *
+ * Valid means: issued, not expired, and its user can still edit its post, so
+ * demoting or deleting a user revokes their tokens.
+ */
+function get_preview_token_data($token = null) {
+    static $cache = [];
+
+    $token = $token ?? get_preview_token_from_request();
+    if ($token === '') {
+        return null;
+    }
+    if (array_key_exists($token, $cache)) {
+        return $cache[$token];
+    }
+
+    $data = get_transient(preview_token_key($token));
+    $valid = is_array($data)
+        && !empty($data['user_id'])
+        && !empty($data['post_id'])
+        && user_can((int) $data['user_id'], 'edit_post', (int) $data['post_id']);
+
+    return $cache[$token] = $valid ? $data : null;
+}
+
+/**
+ * The post ID a valid preview token (from the request) was generated for, or 0.
+ */
+function get_preview_token_post_id() {
+    $data = get_preview_token_data();
+
+    return $data ? (int) $data['post_id'] : 0;
+}
+
+/**
+ * Whether the request may see preview content: a logged-in editor, or a valid
+ * preview token (which is further limited to its own post, see below).
  */
 function is_preview_authenticated() {
-    // Check regular WordPress authentication first
     if (is_user_logged_in() && (current_user_can('edit_posts') || current_user_can('edit_pages'))) {
         return true;
     }
-    
-    // Check for preview token
-    $token = null;
-    
-    // Check X-Preview-Token header
-    $token = $_SERVER['HTTP_X_PREVIEW_TOKEN'] ?? '';
-    
-    // Check query parameter
+
+    return get_preview_token_post_id() > 0;
+}
+
+/**
+ * Backend preview URL for a post (?page_id=1&preview=true, ?p=1&preview=true).
+ * The template_redirect handler below turns it into a tokenised frontend URL.
+ */
+function backend_preview_url($post) {
+    $args = $post->post_type === 'page' ? ['page_id' => $post->ID] : ['p' => $post->ID];
+    if (!in_array($post->post_type, ['page', 'post'], true)) {
+        $args['post_type'] = $post->post_type;
+    }
+    $args['preview'] = 'true';
+
+    return add_query_arg($args, home_url('/'));
+}
+
+/**
+ * Frontend preview URL for a post, with a fresh token. False if the current
+ * user may not edit the post.
+ */
+function frontend_preview_url($post) {
+    $token = generate_preview_token($post->ID);
     if (!$token) {
-        $token = $_GET['token'] ?? '';
-    }
-    
-    if (!$token) {
         return false;
     }
-    
-    // Validate token
-    $token_data = get_transient('preview_token_' . $token);
-    
-    if (!$token_data) {
-        return false;
+
+    $args = $post->post_type === 'page' ? ['page_id' => $post->ID] : ['p' => $post->ID];
+    if (!in_array($post->post_type, ['page', 'post'], true)) {
+        $args['post_type'] = $post->post_type;
     }
-    
-    // Check if user still exists and has permissions
-    $user = get_user_by('ID', $token_data['user_id']);
-    if (!$user) {
-        return false;
-    }
-    
-    // Check stored permissions (more reliable than checking current user permissions)
-    return $token_data['can_edit_posts'] || $token_data['can_edit_pages'];
+    $args['token'] = $token;
+
+    return add_query_arg($args, get_frontend_urls()['frontend'] . '/preview');
 }
 
 /**
@@ -153,47 +202,20 @@ add_action('rest_api_init', function() {
 });
 
 /**
- * Modify preview links to include tokens
+ * Preview links go through the backend preview URL, which creates the token at
+ * the moment of the click. Links rendered in the admin therefore carry no token:
+ * nothing to go stale, and no token written for every link that is merely shown.
  */
 add_filter('preview_post_link', function($preview_link, $post) {
-    if (!is_user_logged_in()) {
-        return $preview_link;
-    }
-
-    $urls = get_frontend_urls();
-    $frontend_url = $urls['frontend'];
-
-    // Generate preview token
-    $token = generate_preview_token($post->ID);
-
-    if (!$token) {
-        error_log('preview_post_link: token generation failed');
-        return $preview_link;
-    }
-    
-    // Create preview URL with token - routes to /preview in SvelteKit
-    switch ($post->post_type) {
-        case 'post':
-            return $frontend_url . '/preview?p=' . $post->ID . '&token=' . $token;
-        case 'page':
-            return $frontend_url . '/preview?page_id=' . $post->ID . '&token=' . $token;
-        default:
-            return $frontend_url . '/preview?p=' . $post->ID . '&post_type=' . $post->post_type . '&token=' . $token;
-    }
+    return $post ? backend_preview_url($post) : $preview_link;
 }, 10, 2);
 
 /**
  * Customize page preview links
  */
 add_filter('page_link', function($link, $post_id, $sample) {
-    if ($sample) { // This indicates it's a preview
-        $urls = get_frontend_urls();
-        $frontend_url = $urls['frontend'];
-
-        $token = generate_preview_token($post_id);
-        if ($token) {
-            return $frontend_url . '/preview?page_id=' . $post_id . '&token=' . $token;
-        }
+    if ($sample && ($post = get_post($post_id))) { // This indicates it's a preview
+        return backend_preview_url($post);
     }
     // Redirect "View Page" links in admin to frontend
     if (is_admin() && !wp_doing_ajax()) {
@@ -207,279 +229,77 @@ add_filter('page_link', function($link, $post_id, $sample) {
  * Handle custom post types preview links using IDs
  */
 add_filter('get_sample_permalink', function($permalink, $post_id, $title, $name, $post) {
-    if (is_admin()) {
-        $urls = get_frontend_urls();
-        $frontend_url = $urls['frontend'];
-
-        $token = generate_preview_token($post_id);
-        if ($token && isset($permalink[0])) {
-            $preview_url = $frontend_url . '/preview?';
-            if ($post->post_type === 'page') {
-                $preview_url .= 'page_id=' . $post_id;
-            } else {
-                $preview_url .= 'p=' . $post_id;
-                if ($post->post_type !== 'post') {
-                    $preview_url .= '&post_type=' . $post->post_type;
-                }
-            }
-            $preview_url .= '&token=' . $token;
-            $permalink[0] = $preview_url;
-        }
+    if (is_admin() && $post && isset($permalink[0])) {
+        $permalink[0] = backend_preview_url($post);
     }
     return $permalink;
 }, 10, 5);
 
 /**
- * REST API endpoint to validate tokens (for GraphQL authentication)
+ * REST API endpoint the frontend uses to tell an expired token from a missing post.
+ * Says only whether the token is valid.
  */
 add_action('rest_api_init', function() {
     register_rest_route('sveltekit/v1', '/validate-token', array(
         'methods' => 'POST',
         'callback' => function($request) {
-            $token = $request->get_header('X-Preview-Token');
-            
-            if (!$token) {
-                return new \WP_Error('no_token', 'No preview token provided', array('status' => 401));
-            }
-            
-            // Get token data from transient
-            $token_data = get_transient('preview_token_' . $token);
-            
-            if (!$token_data) {
+            if (!get_preview_token_data((string) $request->get_header('X-Preview-Token'))) {
                 return new \WP_Error('invalid_token', 'Invalid or expired preview token', array('status' => 401));
             }
-            
-            // Validate token (check if it's not too old, user still exists, etc.)
-            $user = get_user_by('ID', $token_data['user_id']);
-            if (!$user) {
-                return new \WP_Error('invalid_user', 'Token user no longer exists', array('status' => 401));
-            }
-            
-            return array(
-                'valid' => true,
-                'user_id' => $token_data['user_id'],
-                'post_id' => $token_data['post_id'],
-                'capabilities' => $token_data['can_edit_posts'] || $token_data['can_edit_pages']
-            );
+
+            return array('valid' => true);
         },
         'permission_callback' => '__return_true'
     ));
 });
 
 /**
- * Early authentication via determine_current_user filter
- * This runs before most WordPress authentication checks
- * Priority 20 is after default authentication but before most plugins
+ * What a preview token may read: the post it was issued for, that post's
+ * revisions and autosaves (asPreview resolves to the latest one), and media
+ * (featured images and image fields; their files are public once uploaded).
+ * Nothing else: a token can't read other drafts, and it is not a login.
  */
-add_filter('determine_current_user', function($user_id) {
-    // Only process if no user is logged in yet
-    if ($user_id) {
-        return $user_id;
+function preview_token_can_read($data) {
+    $post_id = get_preview_token_post_id();
+    if (!$post_id || !$data instanceof \WP_Post) {
+        return false;
     }
 
-    $token = get_preview_token_from_request();
-
-    if ($token) {
-        $token_data = get_transient('preview_token_' . $token);
-
-        if ($token_data && isset($token_data['user_id'])) {
-            return $token_data['user_id'];
-        }
+    if ((int) $data->ID === $post_id) {
+        return true;
+    }
+    if ($data->post_type === 'revision' && (int) $data->post_parent === $post_id) {
+        return true;
     }
 
-    return $user_id;
-}, 20);
-
-/**
- * Helper function to extract preview token from request
- */
-function get_preview_token_from_request() {
-    $token = null;
-
-    // Check for token in headers (case-insensitive)
-    if (function_exists('getallheaders')) {
-        $headers = getallheaders();
-        // Headers can be case-insensitive, check common variations
-        $token = $headers['X-Preview-Token'] ?? $headers['x-preview-token'] ?? $headers['X-PREVIEW-TOKEN'] ?? null;
-    }
-
-    // Fallback to $_SERVER (Apache/nginx normalize to HTTP_X_PREVIEW_TOKEN)
-    if (!$token && isset($_SERVER['HTTP_X_PREVIEW_TOKEN'])) {
-        $token = $_SERVER['HTTP_X_PREVIEW_TOKEN'];
-    }
-
-    // Check query parameter
-    if (!$token && isset($_GET['token'])) {
-        $token = $_GET['token'];
-    }
-
-    return $token;
+    return $data->post_type === 'attachment';
 }
 
 /**
- * Add GraphQL authentication hook to validate preview tokens
- */
-add_action('graphql_authenticate', function($user, $request) {
-    $token = null;
-    
-    // Check for token in headers
-    if (function_exists('getallheaders')) {
-        $headers = getallheaders();
-        $token = $headers['X-Preview-Token'] ?? null;
-    }
-    
-    // Fallback to $_SERVER
-    if (!$token) {
-        $token = $_SERVER['HTTP_X_PREVIEW_TOKEN'] ?? null;
-    }
-    
-    // Check query parameter for GraphQL requests
-    if (!$token) {
-        $token = $_GET['token'] ?? null;
-    }
-    
-    if ($token) {
-        // Validate token
-        $token_data = get_transient('preview_token_' . $token);
-        
-        if ($token_data) {
-            $authenticated_user = get_user_by('ID', $token_data['user_id']);
-            if ($authenticated_user) {
-                // Set the current user for the entire request
-                wp_set_current_user($authenticated_user->ID);
-                
-                // Also set it in the global context
-                global $current_user;
-                $current_user = $authenticated_user;
-                
-                return $authenticated_user;
-            }
-        }
-    }
-    
-    return $user;
-}, 10, 2);
-
-/**
- * Additional hook to ensure user is set early in GraphQL context
- */
-add_action('graphql_init', function() {
-    $token = null;
-    
-    // Check for token in headers
-    if (function_exists('getallheaders')) {
-        $headers = getallheaders();
-        $token = $headers['X-Preview-Token'] ?? null;
-    }
-    
-    // Fallback to $_SERVER
-    if (!$token) {
-        $token = $_SERVER['HTTP_X_PREVIEW_TOKEN'] ?? null;
-    }
-    
-    // Check query parameter for GraphQL requests
-    if (!$token) {
-        $token = $_GET['token'] ?? null;
-    }
-    
-    if ($token) {
-        // Validate token
-        $token_data = get_transient('preview_token_' . $token);
-        
-        if ($token_data) {
-            $authenticated_user = get_user_by('ID', $token_data['user_id']);
-            if ($authenticated_user) {
-                // Set the current user for the entire request
-                wp_set_current_user($authenticated_user->ID);
-                
-                // Also set it in the global context
-                global $current_user;
-                $current_user = $authenticated_user;
-            }
-        }
-    }
-});
-
-/**
- * Modify GraphQL queries to include draft/private posts for authenticated users
- */
-add_filter('graphql_connection_query_args', function($query_args, ...$args) {
-    if (!is_preview_authenticated()) {
-        return $query_args;
-    }
-
-    $query_args['post_status'] = ['publish', 'private', 'draft', 'pending', 'future'];
-    return $query_args;
-}, 10, 1);
-
-/**
- * Allow access to draft/private content in single node queries for authenticated users
- */
-add_filter('graphql_pre_resolve_field', function($result, $source, $args, $context, $info) {
-    // Check if this is a nodeByUri query and user can edit content
-    if ($info->fieldName === 'nodeByUri' && is_preview_authenticated()) {
-        // Temporarily modify the query to include non-published content
-        add_filter('posts_where', function($where) {
-            global $wpdb;
-            
-            // Replace the default published-only restriction
-            $where = str_replace(
-                "AND {$wpdb->posts}.post_status = 'publish'",
-                "AND {$wpdb->posts}.post_status IN ('publish', 'private', 'draft', 'pending', 'future')",
-                $where
-            );
-            
-            return $where;
-        }, 999);
-    }
-    return $result;
-}, 10, 5);
-
-/**
- * Allow revisions to be accessed via GraphQL for preview-authenticated users.
- * WPGraphQL's native asPreview loads the revision post, but the Post model's
- * is_private() check may fail if token-based auth capabilities aren't fully
- * initialized. This filter bypasses that check for revisions.
+ * WPGraphQL hides unpublished content from requests without a user who may read
+ * it, in two steps: private (the node is null) and restricted (only a few fields
+ * are returned). A token request has no user, so lift both for what it may read.
  */
 add_filter('graphql_pre_model_data_is_private', function($is_private, $model_name, $data) {
-    if ('PostObject' === $model_name && is_preview_authenticated()) {
-        if (in_array($data->post_type, ['revision', 'attachment'], true)) {
-            return false;
-        }
-
-        // The post the preview token was issued for, whatever its status. Without
-        // this, never-published drafts (no autosave to fall back on) resolve to null
-        // because token auth doesn't leave a user WordPress will let read drafts.
-        // Scoped to that one post: a token can't be used to read other drafts.
-        $token_post_id = get_preview_token_post_id();
-        if ($token_post_id && (int) $data->ID === $token_post_id) {
-            return false;
-        }
+    if ('PostObject' === $model_name && preview_token_can_read($data)) {
+        return false;
     }
     return $is_private;
 }, 10, 3);
 
-/**
- * The post ID a valid preview token (from the request) was generated for, or 0.
- */
-function get_preview_token_post_id() {
-    $token = get_preview_token_from_request();
-    if (!$token) {
-        return 0;
+add_filter('graphql_restricted_data_cap', function($cap, $model_name, $data) {
+    if ('PostObject' === $model_name && preview_token_can_read($data)) {
+        return '';
     }
-
-    $token_data = get_transient('preview_token_' . $token);
-
-    return is_array($token_data) && !empty($token_data['post_id']) ? (int) $token_data['post_id'] : 0;
-}
+    return $cap;
+}, 10, 3);
 
 /**
  * Fix ACF single image fields returning null in preview context.
  *
  * WPGraphQL's sanitize_post_stati() strips non-publish statuses when the
- * current user can't edit_posts. Token-based preview auth doesn't set a
- * real WordPress user (user remains 0), so attachments with 'inherit'
- * status get filtered out. The Gallery resolver bypasses this by calling
+ * current user can't edit_posts. A preview token is not a login (the user
+ * stays 0), so attachments with 'inherit' status get filtered out. The Gallery resolver bypasses this by calling
  * set_query_arg('post_status','any') after sanitization, but the Image
  * resolver doesn't. This filter runs after sanitization and restores
  * 'any' status for attachment queries during preview.
@@ -525,10 +345,13 @@ add_action('template_redirect', function() {
         return;
     }
     if (!current_user_can('edit_post', $preview_post_id)) {
+        // Sends visitors to log in. It returns for someone already logged in who
+        // simply may not edit this post, so stop them explicitly.
         auth_redirect();
+        wp_die(__('Sorry, you are not allowed to preview this item.'), 403);
     }
-    $preview_link = get_preview_post_link($preview_post_id);
-    if ($preview_link && strpos($preview_link, 'token=') !== false) {
+    $preview_link = frontend_preview_url(get_post($preview_post_id));
+    if ($preview_link) {
         nocache_headers();
         wp_redirect($preview_link, 302);
         exit;
@@ -627,13 +450,3 @@ add_filter('post_link', function($permalink, $post) {
     }
     return $permalink;
 }, 10, 2);
-
-/**
- * Allow GraphQL to query posts by ID regardless of status for authenticated users
- */
-add_filter('graphql_post_object_connection_query_args', function($query_args, $source, $args, $context, $info) {
-    if (is_preview_authenticated()) {
-        $query_args['post_status'] = ['publish', 'private', 'draft', 'pending', 'future', 'inherit'];
-    }
-    return $query_args;
-}, 10, 5);

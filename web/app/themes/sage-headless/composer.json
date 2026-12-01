@@ -46,7 +46,7 @@
   },
   "require": {
     "php": ">=8.1",
-    "log1x/acf-composer": "dev-ft-inline-editing-acf-6-7",
+    "log1x/acf-composer": "dev-ft-inline-editing-acf-6-7#312d9b64a58de68cbe3c86386a77b0f57f80feeb",
     "symfony/console": "^6.0|^7.0"
   },
   "require-dev": {

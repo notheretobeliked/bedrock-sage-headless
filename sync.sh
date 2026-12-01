@@ -16,6 +16,12 @@ STAGSITE="https://staging.example.com"
 DB_IMPORTS_DIR=".db-imports"
 TEMP_SQL="./temp_export_import.sql"
 
+# A failed export in a pipeline must fail the pipeline, or a half-written dump
+# would be imported over a freshly reset database.
+set -o pipefail
+# The temp dump holds password hashes; never leave it behind.
+trap 'rm -f "$TEMP_SQL"' EXIT
+
 FROM=$1
 TO=$2
 
@@ -81,6 +87,15 @@ if [[ -n "$LATEST_DB" ]]; then
 fi
 
 read -r -p "Reset the $TO database and sync $DIR from $FROM? [y/N] " response
+
+# Overwriting anything but the local site: make the operator name the target.
+if [[ "$response" =~ ^([yY][eE][sS]|[yY])$ && "$TO" != "dev" ]]; then
+  read -r -p "This overwrites the $TO database. Type its hostname ($TO_SITE_HOST) to confirm: " confirm_host
+  if [[ "$confirm_host" != "$TO_SITE_HOST" ]]; then
+    echo "Hostname did not match; database sync cancelled."
+    response="n"
+  fi
+fi
 read -r -p "Sync the uploads folder? [y/N] " uploads
 
 # Write the source database to $TEMP_SQL: the chosen local dump, or a live export.
@@ -109,11 +124,13 @@ if [[ "$response" =~ ^([yY][eE][sS]|[yY])$ ]]; then
   echo "Backing up $TO db" &&
   wp "@$TO" db export "${TO}-backup-$(date +%Y%m%d_%H%M%S).sql" --path=web/wp &&
   prepare_sql &&
+  # A live export ends with this line; without it the dump is incomplete.
+  # (Local dumps may come from other tools, so they aren't held to it.)
+  { [[ "$USE_LOCAL_DB" =~ ^([yY][eE][sS]|[yY])$ ]] || tail -n 5 "$TEMP_SQL" | grep -q "Dump completed" || { echo "Error: export looks incomplete; $TO was not touched."; false; }; } &&
   echo "Resetting $TO db" &&
   wp "@$TO" db reset --yes --path=web/wp &&
   echo "Importing into @$TO" &&
   wp "@$TO" db import - --path=web/wp < "$TEMP_SQL" &&
-  rm -f "$TEMP_SQL" &&
   echo "Modifying $TO db" &&
   wp "@$TO" search-replace "$FROMSITE" "$TOSITE" --all-tables --precise --recurse-objects --skip-columns=guid --path=web/wp
 fi

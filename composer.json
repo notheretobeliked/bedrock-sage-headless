@@ -55,7 +55,7 @@
     "roots/acorn": "^5.0",
     "wp-plugin/wp-graphql": "^2",
     "wp-plugin/wpgraphql-acf": "^3",
-    "wpengine/wp-graphql-content-blocks": "*",
+    "wpengine/wp-graphql-content-blocks": "^4.8",
     "wp-plugin/webp-uploads": "^2",
     "log1x/poet": "^2",
     "yoast/wordpress-seo": "^28",

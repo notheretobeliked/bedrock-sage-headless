@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "17c57f41799b8f9e4f00857728b7280c",
+    "content-hash": "11a1d65bb928980a1386eec6a2261b42",
     "packages": [
         {
             "name": "appsero/client",

@@ -52,7 +52,7 @@
     "roots/wordpress": "^7",
     "roots/wp-config": "1.0.0",
     "wp-theme/twentytwentyfour": "^1.0",
-    "roots/acorn": "^5.0",
+    "roots/acorn": "^6.0",
     "wp-plugin/wp-graphql": "^2",
     "wp-plugin/wpgraphql-acf": "^3",
     "wpengine/wp-graphql-content-blocks": "^4.8",

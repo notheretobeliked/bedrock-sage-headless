@@ -1,0 +1,17 @@
+/*
+ * Block editor styles. Loaded into the editor with add_editor_style() (see
+ * app/setup.php), so WordPress scopes every selector under
+ * .editor-styles-wrapper. This theme renders no public pages: the SvelteKit
+ * frontend does, from the same site tokens and typography.
+ */
+@import './site/fonts.css';
+@import 'tailwindcss' theme(static);
+@import './site/theme.css';
+@import './site/typography.css';
+
+@import './editor-base.css';
+@import './site/editor.css';
+
+@source "../../app/**/*.php";
+@source "../**/*.blade.php";
+@source "../**/*.js";

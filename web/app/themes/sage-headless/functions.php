@@ -39,13 +39,11 @@ Application::configure()
 
 /*
 |--------------------------------------------------------------------------
-| Register Sage Theme Files
+| Register Theme Files
 |--------------------------------------------------------------------------
 |
-| Out of the box, Sage ships with categorically named theme files
-| containing common functionality and setup to be bootstrapped with your
-| theme. Simply add (or remove) files from the array below to change what
-| is registered alongside Sage.
+| The template's own files. Keep this list as it is: site code does not go
+| here (see below).
 |
 */
 
@@ -58,3 +56,19 @@ collect(['preview-integration', 'setup', 'filters', 'blocks'])
             );
         }
     });
+
+/*
+|--------------------------------------------------------------------------
+| Register Site Files
+|--------------------------------------------------------------------------
+|
+| Everything specific to one site lives in app/site/ and is loaded here
+| automatically, in alphabetical order, after the template's files. Hooks,
+| GraphQL fields, post types: add a file there instead of editing the
+| template's. The template never changes that folder.
+|
+*/
+
+collect(glob(__DIR__.'/app/site/*.php') ?: [])
+    ->sort()
+    ->each(fn ($file) => require_once $file);

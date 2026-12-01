@@ -6,26 +6,52 @@
 
 namespace App;
 
-use function Roots\asset;
-use function Roots\bundle;
+use Illuminate\Support\Facades\Vite;
 
 /**
- * Register the theme assets.
+ * Load the editor script into the block editor.
+ *
+ * WordPress packages the script imports are listed in editor.deps.json by the
+ * build; the handles below are the ones the template's own editor.js reaches
+ * through the `wp` global.
  *
  * @return void
  */
-add_action('wp_enqueue_scripts', function () {
-    bundle('app')->enqueue();
-}, 100);
+add_action('admin_head', function () {
+    if (! get_current_screen()?->is_block_editor()) {
+        return;
+    }
+
+    $dependencies = ['wp-hooks', 'wp-blocks', 'wp-element', 'wp-compose', 'wp-components', 'wp-block-editor', 'wp-i18n'];
+
+    try {
+        if (! Vite::isRunningHot()) {
+            $dependencies = array_merge($dependencies, (array) json_decode(Vite::content('editor.deps.json')));
+        }
+
+        foreach (array_unique($dependencies) as $dependency) {
+            if (! wp_script_is($dependency)) {
+                wp_enqueue_script($dependency);
+            }
+        }
+
+        echo Vite::withEntryPoints(['resources/js/editor.js'])->toHtml();
+    } catch (\Throwable $e) {
+        // No build yet: the editor still works, without the theme's additions.
+        error_log('Theme editor assets missing, run `yarn build` in the theme: ' . $e->getMessage());
+    }
+});
 
 /**
- * Register the theme assets with the block editor.
+ * Use the generated theme.json (built from theme.json + the site's design tokens).
  *
- * @return void
+ * @return string
  */
-add_action('enqueue_block_editor_assets', function () {
-    bundle('editor')->enqueueJs();
-}, 100);
+add_filter('theme_file_path', function ($path, $file) {
+    $generated = public_path('build/assets/theme.json');
+
+    return $file === 'theme.json' && is_file($generated) ? $generated : $path;
+}, 10, 2);
 
 /**
  * Register the initial theme setup.
@@ -41,7 +67,15 @@ add_action('after_setup_theme', function () {
      * @link https://discourse.roots.io/t/sage-and-editor-styles/24371
      */
     add_theme_support('editor-styles');
-    add_editor_style(asset('app.css')->relativePath(get_theme_file_path()));
+    try {
+        $editor_css = Vite::asset('resources/css/editor.css');
+        // A path relative to the theme is read from disk; the dev server's URL is fetched.
+        add_editor_style(Vite::isRunningHot()
+            ? $editor_css
+            : ltrim(str_replace(get_theme_file_uri(), '', $editor_css), '/'));
+    } catch (\Throwable $e) {
+        error_log('Theme editor styles missing, run `yarn build` in the theme: ' . $e->getMessage());
+    }
 
     /**
      * Disable full-site editing support.
@@ -138,11 +172,15 @@ add_action('admin_menu', function () {
 
 /**
  * Restrict available Gutenberg blocks to those with frontend Svelte components.
- * Blocks not in this list won't appear in the editor.
- * Update this list when adding new block components to the frontend.
+ * Blocks not in this list won't appear in the editor, and are dropped from the
+ * GraphQL `editorBlocks` field.
+ *
+ * Core blocks are listed here. A site's own ACF blocks (app/Blocks) are allowed
+ * automatically. To allow or remove anything else, filter the list from
+ * app/site/:  add_filter('sage/allowed_block_types', fn ($blocks) => [...]);
  */
 add_filter('allowed_block_types_all', function () {
-    return [
+    $blocks = [
         // Layout
         'core/group',
         'core/columns',
@@ -183,6 +221,14 @@ add_filter('allowed_block_types_all', function () {
         'core/accordion-panel',
         'core/accordion-heading',
     ];
+
+    foreach (array_keys(\WP_Block_Type_Registry::get_instance()->get_all_registered()) as $name) {
+        if (str_starts_with($name, 'acf/')) {
+            $blocks[] = $name;
+        }
+    }
+
+    return array_values(array_unique(apply_filters('sage/allowed_block_types', $blocks)));
 });
 
 /**

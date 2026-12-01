@@ -1,0 +1,6 @@
+/*
+ * SITE-OWNED, shared with the frontend (src/site/fonts.css): keep the two copies
+ * identical. Web fonts: @import a hosted stylesheet or declare @font-face rules.
+ * Must stay free of other rules so the @import remains first in the output.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');

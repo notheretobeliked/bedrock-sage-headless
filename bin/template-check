@@ -1,0 +1,37 @@
+#!/bin/bash
+# Lists template-owned files this site has changed.
+#
+# Site-specific work belongs in the paths listed in .template-site-paths; the
+# template never touches those, so template updates merge without conflicts.
+# Anything this prints is a file the next template update may conflict on: move
+# the change into a site-owned path, or contribute it to the template.
+#
+# usage: bin/template-check [template-ref]     (default: template/main)
+
+REF="${1:-template/main}"
+cd "$(git rev-parse --show-toplevel)" || exit 2
+
+if ! git rev-parse --verify --quiet "$REF" >/dev/null; then
+  echo "Can't find '$REF'. Add the template as a remote and fetch it:"
+  echo "  git remote add template <template repo url> && git fetch template"
+  exit 2
+fi
+
+BASE=$(git merge-base HEAD "$REF") || { echo "No shared history with $REF."; exit 2; }
+
+EXCLUDES=()
+while IFS= read -r line; do
+  line="${line%%#*}"; line="${line//[[:space:]]/}"
+  [[ -n "$line" ]] && EXCLUDES+=(":(exclude,glob)$line")
+done < .template-site-paths
+
+CHANGED=$(git diff --name-only "$BASE" HEAD -- . "${EXCLUDES[@]}")
+
+if [[ -z "$CHANGED" ]]; then
+  echo "Clean: no template-owned files changed since $(git rev-parse --short "$BASE")."
+  exit 0
+fi
+
+echo "Template-owned files changed in this site (since $(git rev-parse --short "$BASE")):"
+echo "$CHANGED" | sed 's/^/  /'
+exit 1

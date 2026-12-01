@@ -1,0 +1,32 @@
+# Paths this site owns. The template never changes them after the first commit,
+# so they never conflict when a template update is merged. One glob per line.
+# Checked by bin/template-check.
+
+# Site code
+web/app/themes/sage-headless/app/site/**
+web/app/themes/sage-headless/app/Blocks/**
+web/app/themes/sage-headless/app/Fields/**
+web/app/themes/sage-headless/app/Options/**
+web/app/themes/sage-headless/config/poet.php
+web/app/themes/sage-headless/resources/views/blocks/**
+
+# Design and editor
+web/app/themes/sage-headless/resources/css/site/**
+web/app/themes/sage-headless/resources/js/site/**
+web/app/themes/sage-headless/resources/site/**
+web/app/themes/sage-headless/resources/images/**
+web/app/themes/sage-headless/resources/fonts/**
+web/app/themes/sage-headless/screenshot.png
+
+# Configuration
+config/site.php
+sync.config.sh
+wp-cli.yml
+.env.example
+
+# Shared by nature: a site adds its plugins here, the template updates versions.
+# Expect to resolve these by hand now and then.
+composer.json
+composer.lock
+web/app/themes/sage-headless/composer.lock
+web/app/themes/sage-headless/yarn.lock

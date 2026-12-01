@@ -1,7 +1,25 @@
 /**
- * @see {@link https://bud.js.org/extensions/bud-preset-wordpress/editor-integration/filters}
+ * Block editor entry point.
+ *
+ * Template code lives in this file and in ./filters. Everything a site adds to
+ * the editor (panels, block styles, variations) goes in ./site/*.js, which is
+ * loaded automatically and never touched by the template.
  */
-roots.register.filters('@scripts/filters');
+
+/**
+ * Register every filter in ./filters. A filter file exports `hook`, `name` and
+ * `callback` (see ./filters/button.filter.js).
+ */
+const registerFilters = (modules) => {
+  for (const { hook, name, callback } of Object.values(modules)) {
+    if (hook && name && callback) wp.hooks.addFilter(hook, name, callback);
+  }
+};
+
+registerFilters(import.meta.glob('./filters/*.filter.js', { eager: true }));
+
+// Site-owned editor code: plain modules and *.filter.js files alike.
+registerFilters(import.meta.glob('./site/**/*.js', { eager: true }));
 
 /**
  * Extend core/group with section behaviour, reveal and parallax attributes.
@@ -184,8 +202,3 @@ wp.hooks.addFilter(
   'sage/group-section-editor-classes',
   groupSectionEditorClasses,
 );
-
-/**
- * @see {@link https://webpack.js.org/api/hot-module-replacement/}
- */
-if (import.meta.webpackHot) import.meta.webpackHot.accept(console.error);

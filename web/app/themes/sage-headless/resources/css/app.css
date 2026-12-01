@@ -1,0 +1,6 @@
+/*
+ * Stylesheet for pages rendered by this theme. Visitors never see those (public
+ * requests are redirected to the frontend), so this only keeps Blade views such
+ * as ACF block previews consistent with the editor.
+ */
+@import './editor.css';

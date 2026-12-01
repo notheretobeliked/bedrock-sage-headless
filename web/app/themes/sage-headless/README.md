@@ -1,54 +1,42 @@
-<p align="center">
-  <a href="https://roots.io/sage/">
-    <img alt="Sage" src="https://cdn.roots.io/app/uploads/logo-sage.svg" height="100">
-  </a>
-</p>
+# Headless theme
 
-<p align="center">
-  <a href="https://packagist.org/packages/roots/sage">
-    <img alt="Packagist Installs" src="https://img.shields.io/packagist/dt/roots/sage?label=projects%20created&colorB=2b3072&colorA=525ddc&style=flat-square">
-  </a>
+The WordPress theme for the headless template: block editor setup, WPGraphQL
+fields and preview integration for the SvelteKit frontend. It renders no public
+pages; visitors are redirected to the frontend. Built on Sage 11 and Acorn 6.
 
-  <a href="https://github.com/roots/sage/actions/workflows/main.yml">
-    <img alt="Build Status" src="https://img.shields.io/github/actions/workflow/status/roots/sage/main.yml?branch=main&logo=github&label=CI&style=flat-square">
-  </a>
+## Build
 
-  <a href="https://twitter.com/rootswp">
-    <img alt="Follow Roots" src="https://img.shields.io/badge/follow%20@rootswp-1da1f2?logo=twitter&logoColor=ffffff&message=&style=flat-square">
-  </a>
-</p>
+```
+yarn install
+yarn build   # or: yarn dev
+```
 
-<p align="center">Advanced WordPress starter theme with Tailwind CSS and Laravel Blade</p>
+Needs Node 22.13 or newer. The build (Vite + Tailwind 4) writes to
+`public/build/`, which is not committed, so deploys must run it.
 
-<p align="center">
-  <a href="https://roots.io/sage/">Website</a> &nbsp;&nbsp; <a href="https://roots.io/sage/docs/installation/">Documentation</a> &nbsp;&nbsp; <a href="https://github.com/roots/sage/releases">Releases</a> &nbsp;&nbsp; <a href="https://discourse.roots.io/">Community</a>
-</p>
+## Who owns what
 
-## Sponsors
+The template owns everything except the paths below. Site-specific work goes in
+these, and the template never changes them, so template updates merge cleanly.
 
-Sage is an open source project and completely free to use. If you've benefited from our projects and would like to support our future endeavors, please consider [sponsoring Roots](https://github.com/sponsors/roots).
+| Site-owned path | What goes there |
+|---|---|
+| `app/site/*.php` | Hooks, filters, GraphQL fields. Loaded automatically. |
+| `app/Blocks`, `app/Fields`, `app/Options` | ACF Composer classes. Blocks are allowed in the editor automatically. |
+| `config/poet.php` | Post types and taxonomies. |
+| `resources/views/blocks` | Blade previews for the site's blocks. |
+| `resources/css/site/theme.css` | Design tokens: colors, fonts, sizes, content widths. Shared with the frontend. |
+| `resources/css/site/fonts.css`, `typography.css` | Web fonts and base text styles. Shared with the frontend. |
+| `resources/css/site/editor.css` | Editor-only styles. |
+| `resources/js/site/*.js` | Editor scripts. Loaded automatically. |
+| `resources/site/site.theme.js` | Additions to theme.json. |
 
-<div align="center">
-<a href="https://k-m.com/"><img src="https://cdn.roots.io/app/uploads/km-digital.svg" alt="KM Digital" width="120" height="90"></a> <a href="https://carrot.com/"><img src="https://cdn.roots.io/app/uploads/carrot.svg" alt="Carrot" width="120" height="90"></a> <a href="https://wordpress.com/"><img src="https://cdn.roots.io/app/uploads/wordpress.svg" alt="WordPress.com" width="120" height="90"></a> <a href="https://worksitesafety.ca/careers/"><img src="https://cdn.roots.io/app/uploads/worksite-safety.svg" alt="Worksite Safety" width="120" height="90"></a> <a href="https://www.copiadigital.com/"><img src="https://cdn.roots.io/app/uploads/copia-digital.svg" alt="Copia Digital" width="120" height="90"></a> <a href="https://www.freave.com/"><img src="https://cdn.roots.io/app/uploads/freave.svg" alt="Freave" width="120" height="90"></a> <a href="https://40q.agency/"><img src="https://cdn.roots.io/app/uploads/40q.svg" alt="40Q" width="120" height="90"></a>
-</div>
+`theme.css`, `fonts.css` and `typography.css` are the same three files as the
+frontend's `src/site/` copies. Change them in one place and copy them across.
 
-## Overview
+## theme.json
 
-Sage is a WordPress starter theme with block editor support.
-
-- Harness the power of [Laravel](https://laravel.com) and its available packages thanks to [Acorn](https://github.com/roots/acorn)
-- Clean, efficient theme templating utilizing [Laravel Blade](https://laravel.com/docs/master/blade)
-- Modern frontend development workflow powered by [Bud](https://bud.js.org/)
-- Out of the box support for [Tailwind CSS](https://tailwindcss.com/)
-
-## Getting Started
-
-See the [Sage installation documentation](https://roots.io/sage/docs/installation/).
-
-## Stay Connected
-
-- Join us on Discord by [sponsoring us on GitHub](https://github.com/sponsors/roots)
-- Participate on [Roots Discourse](https://discourse.roots.io/)
-- Follow [@rootswp on Twitter](https://twitter.com/rootswp)
-- Read the [Roots Blog](https://roots.io/blog/)
-- Subscribe to the [Roots Newsletter](https://roots.io/newsletter/)
+`theme.json` in this folder holds the editor's fixed settings. The build
+generates the real one (`public/build/assets/theme.json`) by adding the colors,
+fonts and font sizes from `resources/css/site/theme.css` and the content widths
+(`--container-content`, `--container-wide`) from the same file.

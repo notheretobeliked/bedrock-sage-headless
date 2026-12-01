@@ -2,14 +2,9 @@
 # Sync database and uploads between environments
 # Based on https://discourse.roots.io/t/leveraging-wp-cli-aliases-in-your-wordpress-development-workflow/8414/12
 
-DEVDIR="web/app/uploads/"
-DEVSITE="http://example.test"
-
-STAGDIR="user@staging.example.com:/home/user/staging.example.com/shared/uploads/"
-STAGSITE="https://staging.example.com"
-
-# PRODDIR="user@example.com:/home/user/example.com/shared/uploads/"
-# PRODSITE="https://example.com"
+# Where each environment lives is site-specific: see sync.config.sh, which the
+# template never changes.
+source "$(dirname "$0")/sync.config.sh"
 
 # Drop a .sql / .sql.gz / .tar.gz dump in here to import it instead of a live
 # wp-cli export from the source environment.
@@ -56,12 +51,19 @@ extract_host() {
 }
 
 case "$1-$2" in
-  # dev-prod)     DIR="up";   FROMSITE=$DEVSITE;  FROMDIR=$DEVDIR;  TOSITE=$PRODSITE; TODIR=$PRODDIR; ;;
-  dev-staging)    DIR="up";   FROMSITE=$DEVSITE;  FROMDIR=$DEVDIR;  TOSITE=$STAGSITE; TODIR=$STAGDIR; ;;
-  # prod-dev)     DIR="down"; FROMSITE=$PRODSITE; FROMDIR=$PRODDIR; TOSITE=$DEVSITE;  TODIR=$DEVDIR; ;;
-  staging-dev)    DIR="down"; FROMSITE=$STAGSITE; FROMDIR=$STAGDIR; TOSITE=$DEVSITE;  TODIR=$DEVDIR; ;;
-  *) echo "usage: $0 dev staging | staging dev" && exit 1 ;;
+  dev-prod)     DIR="up";   FROMSITE=$DEVSITE;  FROMDIR=$DEVDIR;  TOSITE=$PRODSITE; TODIR=$PRODDIR; ;;
+  dev-staging)  DIR="up";   FROMSITE=$DEVSITE;  FROMDIR=$DEVDIR;  TOSITE=$STAGSITE; TODIR=$STAGDIR; ;;
+  prod-dev)     DIR="down"; FROMSITE=$PRODSITE; FROMDIR=$PRODDIR; TOSITE=$DEVSITE;  TODIR=$DEVDIR; ;;
+  staging-dev)  DIR="down"; FROMSITE=$STAGSITE; FROMDIR=$STAGDIR; TOSITE=$DEVSITE;  TODIR=$DEVDIR; ;;
+  *) echo "usage: $0 dev prod | dev staging | prod dev | staging dev" && exit 1 ;;
 esac
+
+# Every direction is available; which ones work depends on what the site has
+# filled in.
+if [[ -z "$FROMSITE" || -z "$TOSITE" || -z "$FROMDIR" || -z "$TODIR" ]]; then
+  echo "The '$1' or '$2' environment isn't configured in sync.config.sh."
+  exit 1
+fi
 
 FROM_SITE_HOST=$(extract_host "$FROMSITE")
 TO_SITE_HOST=$(extract_host "$TOSITE")

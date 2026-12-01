@@ -1,9 +1,9 @@
 {
-  "name": "roots/sage",
+  "name": "notheretobeliked/headless-theme",
   "type": "wordpress-theme",
   "license": "MIT",
-  "description": "WordPress starter theme with a modern development workflow",
-  "homepage": "https://roots.io/sage/",
+  "description": "Headless WordPress theme for a SvelteKit frontend, built on Sage and Acorn",
+  "homepage": "https://github.com/notheretobeliked/bedrock-sage-headless",
   "repositories": [
     {
         "type": "vcs",
@@ -45,7 +45,7 @@
     }
   },
   "require": {
-    "php": ">=8.1",
+    "php": ">=8.4",
     "log1x/acf-composer": "dev-ft-inline-editing-acf-6-7#312d9b64a58de68cbe3c86386a77b0f57f80feeb",
     "symfony/console": "^6.0|^7.0"
   },

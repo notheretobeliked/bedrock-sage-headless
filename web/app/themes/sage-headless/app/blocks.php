@@ -71,6 +71,15 @@ function unwrap_nonnull_fields(array $fields, array $nullable_fields): array
 // Nullable attribute names shared across block nullability filters
 $nullable_attrs = ['backgroundColor', 'textColor', 'align', 'style', 'className'];
 
+// Every ACF block gets the same fix automatically, so a site's blocks can be
+// queried next to core blocks without a filter per block.
+add_filter('graphql_object_fields', function ($fields, $type_name) use ($nullable_attrs) {
+    if (is_string($type_name) && preg_match('/^Acf\w+Attributes$/i', $type_name)) {
+        return unwrap_nonnull_fields($fields, $nullable_attrs);
+    }
+    return $fields;
+}, 10, 2);
+
 // Fix core/spacer height nullability (String! conflicts with CoreImage height which is String)
 add_filter('graphql_coreSpacerAttributes_fields', function ($fields) {
     return unwrap_nonnull_fields($fields, ['height']);

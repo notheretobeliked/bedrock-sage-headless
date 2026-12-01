@@ -1,0 +1,65 @@
+/*
+ * SITE-OWNED, shared with the frontend (src/site/theme.css): keep the two copies
+ * identical. The site's design tokens. The backend build turns the colors, fonts
+ * and font sizes into the block editor's palette (theme.json), and both sides
+ * take the content widths from here.
+ */
+@theme {
+	--font-sans: Inter, sans-serif;
+	--default-font-family: Inter, sans-serif;
+
+	/* Reset default colors and define custom palette */
+	--color-*: initial;
+	--color-black: #262625;
+	--color-white: #ffffff;
+	--color-white-pure: #ffffff;
+	--color-white-off: #fbf9f2;
+	--color-green: #00a15d;
+	--color-yellow: #f0bf08;
+	--color-blue: #509fb9;
+	--color-red: #f47932;
+	--color-sand: #dec68c;
+
+	/* Font sizes with line heights */
+	--text-xs: 0.5rem;
+	--text-xs--line-height: 1.25;
+	--text-sm: 0.875rem;
+	--text-sm--line-height: 1.3;
+	--text-base: 1.063rem;
+	--text-base--line-height: 1.35;
+	--text-lg: 1.8rem;
+	--text-lg--line-height: 1.05;
+	--text-xl: 2.5rem;
+	--text-xl--line-height: 1.05;
+	--text-2xl: 2.875rem;
+	--text-2xl--line-height: 1.2;
+	--text-3xl: 3.275rem;
+	--text-3xl--line-height: 1.2;
+	--text-4xl: 4.313rem;
+	--text-4xl--line-height: 1.2;
+
+	/* Default line height */
+	--tw-leading: 1.25;
+
+	/* Breakpoints */
+	--breakpoint-sm: 640px;
+	--breakpoint-md: 668px;
+	--breakpoint-lg: 1024px;
+	--breakpoint-xl: 1204px;
+	--breakpoint-2xl: 1536px;
+
+	/* Custom spacing scale */
+	--spacing-1: 0.25rem;
+	--spacing-2: 0.5rem;
+	--spacing-3: 0.7rem;
+	--spacing-4: 1rem;
+	--spacing-5: 1.5rem;
+	--spacing-6: 2.25rem;
+	--spacing-7: 3.5rem;
+	--spacing-8: 5rem;
+
+	/* Content widths: default blocks and "wide" blocks. Used as max-w-content /
+	   max-w-wide, and as the editor's contentSize / wideSize. */
+	--container-content: 768px;
+	--container-wide: 1100px;
+}

@@ -152,6 +152,14 @@ if (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROT
     $_SERVER['HTTPS'] = 'on';
 }
 
+/**
+ * Site-specific constants. The template never changes config/site.php, so a
+ * site's own Config::define() calls go there instead of in this file.
+ */
+if (file_exists(__DIR__ . '/site.php')) {
+    require_once __DIR__ . '/site.php';
+}
+
 $env_config = __DIR__ . '/environments/' . WP_ENV . '.php';
 
 if (file_exists($env_config)) {

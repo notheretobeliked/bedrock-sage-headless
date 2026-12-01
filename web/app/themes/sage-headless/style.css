@@ -1,13 +1,13 @@
 /*
-Theme Name:         Sage Starter Theme
-Theme URI:          https://roots.io/sage/
-Description:        Sage is a WordPress starter theme.
-Version:            10.8.2
-Author:             Roots
-Author URI:         https://roots.io/
+Theme Name:         Headless
+Theme URI:          https://github.com/notheretobeliked/bedrock-sage-headless
+Description:        Headless WordPress theme: block editor setup, WPGraphQL and preview integration for a SvelteKit frontend. Built on Sage and Acorn.
+Version:            2.0.0
+Author:             Not here to be liked
+Author URI:         https://nhtbl.studio/
 Text Domain:        sage
 License:            MIT License
 License URI:        https://opensource.org/licenses/MIT
-Requires PHP:       8.1
-Requires at least:  5.9
+Requires PHP:       8.4
+Requires at least:  6.6
 */

@@ -20,6 +20,18 @@
 	@apply mb-8;
 }
 
+/* Accordion panels: the last block's margin is dropped, as on the frontend,
+   so an item's spacing is the same whatever it ends with. */
+.wp-block-accordion-panel > :last-child {
+	@apply mb-0;
+}
+
+/* Columns: the frontend's default gutter (overridden per block when an editor
+   sets a block spacing). */
+.wp-block-columns {
+	@apply gap-4;
+}
+
 /* Wide alignment preview (the SvelteKit frontend owns the rendered width). */
 .alignwide {
 	@apply max-w-wide mx-auto;

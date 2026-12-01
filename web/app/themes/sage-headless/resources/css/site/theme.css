@@ -41,9 +41,6 @@
 	--text-4xl: 4.313rem;
 	--text-4xl--line-height: 1.2;
 
-	/* Default line height */
-	--tw-leading: 1.25;
-
 	/* Breakpoints */
 	--breakpoint-sm: 640px;
 	--breakpoint-md: 668px;

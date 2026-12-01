@@ -5,7 +5,7 @@
  * frontend does, from the same site tokens and typography.
  */
 @import './site/fonts.css';
-@import 'tailwindcss' theme(static);
+@import 'tailwindcss';
 @import './site/theme.css';
 @import './site/typography.css';
 

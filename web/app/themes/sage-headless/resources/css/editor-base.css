@@ -1,9 +1,23 @@
 /* The template's own editor rules. Site additions go in site/editor.css. */
 
-/* Base text defaults. WordPress maps the `body` selector to
-   .editor-styles-wrapper when loading this via add_editor_style(). */
-body {
-	@apply font-sans text-base text-black;
+/* Spacing between top-level blocks, mirroring the frontend (template.css):
+   prose elements (paragraphs, headings, lists, quotes, images) carry their own
+   margins from the site's typography; every other block gets a larger gap. */
+.is-root-container
+	> .wp-block:not(
+		p,
+		h1,
+		h2,
+		h3,
+		h4,
+		h5,
+		h6,
+		.wp-block-list,
+		.wp-block-quote,
+		.wp-block-image,
+		.block-list-appender
+	) {
+	@apply mb-8;
 }
 
 /* Wide alignment preview (the SvelteKit frontend owns the rendered width). */

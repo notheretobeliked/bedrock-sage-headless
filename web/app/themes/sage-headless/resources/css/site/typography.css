@@ -9,6 +9,11 @@
  * classes still override them.
  */
 @layer components {
+	/* Page defaults. In the block editor WordPress maps `body` to the editing canvas. */
+	body {
+		@apply font-sans text-base text-black;
+	}
+
 	p {
 		@apply font-sans text-base mb-4;
 	}
@@ -53,6 +58,10 @@
 
 	blockquote {
 		@apply my-4;
+	}
+
+	figure {
+		@apply mb-4;
 	}
 
 	a {

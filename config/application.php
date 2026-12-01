@@ -125,6 +125,18 @@ Config::define('DISALLOW_FILE_MODS', true);
 Config::define('WP_POST_REVISIONS', env('WP_POST_REVISIONS') ?? true);
 
 /**
+ * Keep logs out of the web root.
+ *
+ * Acorn's default log channel writes to web/app/cache/acorn/logs/, which the
+ * web server serves to anyone. Send it to PHP's error log instead (the server's
+ * own log, or WP_DEBUG_LOG's file in development). Set LOG_CHANNEL in .env to
+ * choose another channel.
+ */
+if (!env('LOG_CHANNEL')) {
+    $_ENV['LOG_CHANNEL'] = $_SERVER['LOG_CHANNEL'] = 'errorlog';
+}
+
+/**
  * Debugging Settings
  */
 Config::define('WP_DEBUG_DISPLAY', false);

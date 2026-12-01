@@ -107,6 +107,37 @@ add_action(FRONTEND_REBUILD_HOOK, function () {
 
 
 /**
+ * Only the frontend may query GraphQL.
+ *
+ * The frontend queries from its server (at build time and when rendering on
+ * request), never from the browser, so nothing public needs this endpoint. Every
+ * request must carry the shared secret from GRAPHQL_SECRET in an X-GraphQL-Secret
+ * header. Logged-in WordPress users (the GraphQL IDE in wp-admin, the block
+ * editor) are let through.
+ *
+ * Fails closed: without GRAPHQL_SECRET set, anonymous requests are refused
+ * everywhere except in development.
+ */
+add_action('init_graphql_request', function () {
+    if (is_user_logged_in()) {
+        return;
+    }
+
+    $secret = (string) env('GRAPHQL_SECRET');
+    if ($secret === '' && env('WP_ENV') === 'development') {
+        return;
+    }
+
+    $provided = (string) ($_SERVER['HTTP_X_GRAPHQL_SECRET'] ?? '');
+    if ($secret === '' || !hash_equals($secret, $provided)) {
+        status_header(401);
+        header('Content-Type: application/json');
+        echo wp_json_encode(['errors' => [['message' => 'Unauthorized']]]);
+        exit;
+    }
+});
+
+/**
  * Enable Application Passwords in development (without HTTPS requirement)
  */
 add_filter('wp_is_application_passwords_available', function ($available) {

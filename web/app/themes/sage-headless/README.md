@@ -26,7 +26,7 @@ these, and the template never changes them, so template updates merge cleanly.
 | `config/poet.php` | Post types and taxonomies. |
 | `resources/views/blocks` | Blade previews for the site's blocks. |
 | `resources/css/site/theme.css` | Design tokens: colors, fonts, sizes, content widths, default gaps. Shared with the frontend. |
-| `resources/css/site/fonts.css`, `typography.css` | Web fonts and base text styles. Shared with the frontend. |
+| `resources/css/site/fonts.css`, `typography.css` | Web fonts and base text styles, written against the classes blocks have in the editor (`wp-block-paragraph`, `wp-block-heading`, …), which the frontend's blocks carry too. Shared with the frontend. |
 | `resources/css/site/editor.css` | Editor-only styles. |
 | `resources/js/site/*.js` | Editor scripts. Loaded automatically. |
 | `resources/site/site.theme.js` | Additions to theme.json. |

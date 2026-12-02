@@ -41,36 +41,6 @@
 	@apply max-w-wide mx-auto;
 }
 
-/* Font sizes picked in the editor. WordPress sets only the size; on the
-   frontend the matching text-* class also sets that size's line height
-   (--text-lg--line-height in site/theme.css). Without this, sized text keeps
-   the paragraph's line height and runs taller than on the site. A size the
-   site doesn't define leaves the line height alone. */
-.has-xs-font-size {
-	line-height: var(--text-xs--line-height);
-}
-.has-sm-font-size {
-	line-height: var(--text-sm--line-height);
-}
-.has-base-font-size {
-	line-height: var(--text-base--line-height);
-}
-.has-lg-font-size {
-	line-height: var(--text-lg--line-height);
-}
-.has-xl-font-size {
-	line-height: var(--text-xl--line-height);
-}
-.has-2-xl-font-size {
-	line-height: var(--text-2xl--line-height);
-}
-.has-3-xl-font-size {
-	line-height: var(--text-3xl--line-height);
-}
-.has-4-xl-font-size {
-	line-height: var(--text-4xl--line-height);
-}
-
 /* Keep the post title compact in the editor (it isn't rendered on the front
    end — the frontend uses its own heading styles). */
 h1.wp-block-post-title {

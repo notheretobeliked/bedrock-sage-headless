@@ -76,6 +76,50 @@
 		@apply mb-0;
 	}
 
+	/*
+	 * Sizes an editor picks in WordPress. A block with a size carries
+	 * `has-{size}-font-size`, and the build writes that class's rule from the
+	 * size's --text-* token in theme.css: nothing to add here for a plain size.
+	 *
+	 * To change a size somewhere (a breakpoint, a container), set
+	 * --block-font-size and --block-line-height on its class, as below: the large
+	 * sizes step down on small screens. The same rule applies in the editor.
+	 */
+	@media (width < theme(--breakpoint-md)) {
+		.has-lg-font-size {
+			--block-font-size: var(--text-base);
+			--block-line-height: var(--text-base--line-height);
+		}
+
+		.has-xl-font-size,
+		.has-2-xl-font-size {
+			--block-font-size: var(--text-lg);
+			--block-line-height: var(--text-lg--line-height);
+		}
+
+		.has-3-xl-font-size {
+			--block-font-size: var(--text-xl);
+			--block-line-height: var(--text-xl--line-height);
+		}
+
+		.has-4-xl-font-size {
+			--block-font-size: var(--text-2xl);
+			--block-line-height: var(--text-2xl--line-height);
+		}
+	}
+
+	@media (width >= theme(--breakpoint-md)) and (width < theme(--breakpoint-lg)) {
+		.has-2-xl-font-size {
+			--block-font-size: var(--text-xl);
+			--block-line-height: var(--text-xl--line-height);
+		}
+
+		.has-3-xl-font-size {
+			--block-font-size: var(--text-2xl);
+			--block-line-height: var(--text-2xl--line-height);
+		}
+	}
+
 	figure {
 		@apply mb-4;
 	}

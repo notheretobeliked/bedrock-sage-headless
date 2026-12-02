@@ -12,6 +12,10 @@
 @import './editor-base.css';
 @import './site/editor.css';
 
+/* The build appends the .has-{size}-font-size rules, one per --text-* token in
+   site/theme.css (the fontSizes plugin in vite.config.js), as the frontend's
+   build does. */
+
 @source "../../app/**/*.php";
 @source "../**/*.blade.php";
 @source "../**/*.js";

@@ -34,6 +34,18 @@ these, and the template never changes them, so template updates merge cleanly.
 `theme.css`, `fonts.css` and `typography.css` are the same three files as the
 frontend's `src/site/` copies. Change them in one place and copy them across.
 
+## Font sizes
+
+A block with a font size has the class `has-{size}-font-size`, in the editor and
+on the frontend. The build writes the rule for each class from the `--text-*`
+tokens in `resources/css/site/theme.css` (`resources/font-sizes.js`, a file
+shared byte-identically with the frontend's `src/lib/font-sizes.js`), so both
+sides draw a size from one definition. A site makes a size responsive in the
+shared `typography.css` by setting `--block-font-size` and
+`--block-line-height` on the size's class; the generated rule points
+WordPress's own preset property at the result, so that wins over the
+`!important` size rule WordPress adds in the editor.
+
 ## theme.json
 
 `theme.json` in this folder holds the editor's fixed settings. The build

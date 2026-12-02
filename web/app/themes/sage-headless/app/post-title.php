@@ -7,8 +7,8 @@
  * its core/post-title block is, styled and placed by the editor like any other
  * block. To make sure a post has one:
  *
- * - every public post type except pages gets a default block template that
- *   starts with the block, locked against removal (it can still be moved and
+ * - every public post type with the block editor, except pages, gets a default
+ *   block template that starts with the block, locked against removal (it can still be moved and
  *   styled). This covers post types a site registers, e.g. through Poet,
  *   without per-site code;
  * - `wp headless add-post-titles` adds the block to existing posts that lack it.
@@ -34,6 +34,11 @@ function post_title_block(string $post_type): ?array
     $type = get_post_type_object($post_type);
 
     if (! $type || ! $type->public || in_array($post_type, ['page', 'attachment'], true)) {
+        return null;
+    }
+
+    // No block editor, no blocks: a post type edited through fields alone.
+    if (! post_type_supports($post_type, 'editor')) {
         return null;
     }
 
@@ -112,7 +117,7 @@ function add_post_titles_command($args, $options): void
         if (post_title_block($post_type)) {
             $types[] = $post_type;
         } elseif (isset($options['post-type'])) {
-            \WP_CLI::warning("Skipping \"{$post_type}\": not a public post type that gets a title block.");
+            \WP_CLI::warning("Skipping \"{$post_type}\": not a public post type with the block editor (or it is pages).");
         }
     }
 

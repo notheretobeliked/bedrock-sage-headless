@@ -43,7 +43,7 @@ them across.
 The frontend draws a post's title where its content has a post title block
 (`core/post-title`), so `app/post-title.php` makes sure posts have one:
 
-- Every public post type except pages starts new posts with the block, locked
+- Every public post type with the block editor, except pages, starts new posts with the block, locked
   against removal (it can be moved and styled). Post types a site registers,
   through Poet or otherwise, are covered without any code; a block template
   the site set for a post type is kept, with the title block put first.

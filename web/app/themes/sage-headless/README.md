@@ -22,7 +22,9 @@ these, and the template never changes them, so template updates merge cleanly.
 | Site-owned path | What goes there |
 |---|---|
 | `app/site/*.php` | Hooks, filters, GraphQL fields. Loaded automatically. |
-| `app/Blocks`, `app/Fields`, `app/Options` | ACF Composer classes. Blocks are allowed in the editor automatically. |
+| `app/Blocks`, `app/Fields`, `app/Options`, `app/Partials`, `app/Widgets` | ACF Composer classes. Blocks are allowed in the editor automatically. |
+| `app/Commands`, `app/Console`, `app/View/Components` | The site's Acorn console commands and Blade components. |
+| `composer.json` | The site's own theme packages; the template updates versions. Expect to merge it by hand now and then. |
 | `config/poet.php` | Post types and taxonomies. |
 | `resources/views/blocks` | Blade previews for the site's blocks. |
 | `resources/css/site/theme.css` | Design tokens: colors, fonts, sizes, content widths, default gaps. Shared with the frontend. |

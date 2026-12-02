@@ -7,6 +7,11 @@ web/app/themes/sage-headless/app/site/**
 web/app/themes/sage-headless/app/Blocks/**
 web/app/themes/sage-headless/app/Fields/**
 web/app/themes/sage-headless/app/Options/**
+web/app/themes/sage-headless/app/Partials/**
+web/app/themes/sage-headless/app/Widgets/**
+web/app/themes/sage-headless/app/Commands/**
+web/app/themes/sage-headless/app/Console/**
+web/app/themes/sage-headless/app/View/Components/**
 web/app/themes/sage-headless/config/poet.php
 web/app/themes/sage-headless/resources/views/blocks/**
 
@@ -24,9 +29,13 @@ sync.config.sh
 wp-cli.yml
 .env.example
 
+# Translations a site commits (the folder is ignored by default)
+web/app/languages/**
+
 # Shared by nature: a site adds its plugins here, the template updates versions.
 # Expect to resolve these by hand now and then.
 composer.json
 composer.lock
+web/app/themes/sage-headless/composer.json
 web/app/themes/sage-headless/composer.lock
 web/app/themes/sage-headless/yarn.lock

@@ -8,6 +8,7 @@
 @import 'tailwindcss';
 @import './site/theme.css';
 @import './site/typography.css';
+@import './site/buttons.css';
 
 @import './editor-base.css';
 @import './site/editor.css';

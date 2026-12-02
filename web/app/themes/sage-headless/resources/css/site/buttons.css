@@ -1,0 +1,63 @@
+/*
+ * SITE-OWNED, and shared: this file is byte-identical in the frontend
+ * (src/site/buttons.css) and the backend theme (resources/css/site/buttons.css).
+ * Edit one and copy it to the other.
+ *
+ * The button block. The site and the editor draw it with the same markup,
+ * WordPress's own, so one set of rules styles both:
+ *
+ *   .wp-block-button            the block; carries a style an editor picks
+ *                               (is-style-outline) and any extra class
+ *   .wp-block-button__link      the button itself
+ *     .has-background           an editor chose a background colour
+ *     .has-text-color           an editor chose a text colour
+ *     .has-{size}-font-size     an editor chose a size
+ *
+ * Give the default colours to buttons without `.has-background` /
+ * `.has-text-color`, as below, and a colour an editor picks is left alone.
+ *
+ * Not in a layer. In the editor these rules have to beat WordPress's own button
+ * styles, which are unlayered; on the site they beat utility classes, which is
+ * why the font size is left to inherit.
+ */
+.wp-block-button__link {
+	display: inline-block;
+	padding: 0.5rem 2.5rem;
+	border: 0;
+	border-radius: 0;
+	text-decoration: none;
+	cursor: pointer;
+	transition:
+		background-color 0.5s,
+		color 0.5s;
+}
+
+.wp-block-button__link.has-sm-font-size {
+	padding: 0.25rem 1.5rem;
+}
+
+/* Default colours, for a button an editor gave none. */
+.wp-block-button__link:not(.has-background) {
+	background-color: var(--color-white);
+}
+
+.wp-block-button__link:not(.has-text-color) {
+	color: var(--color-black);
+}
+
+/* The "Outline" style. */
+.wp-block-button.is-style-outline .wp-block-button__link {
+	padding: calc(0.5rem - 2px) calc(2.5rem - 2px);
+	border: 2px solid currentColor;
+}
+
+.wp-block-button.is-style-outline .wp-block-button__link:not(.has-background) {
+	background-color: transparent;
+}
+
+/* Hover and keyboard focus. */
+.wp-block-button__link:is(:hover, :focus-visible),
+.wp-block-button.is-style-outline .wp-block-button__link:is(:hover, :focus-visible) {
+	background-color: var(--color-black);
+	color: var(--color-white);
+}

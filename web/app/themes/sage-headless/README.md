@@ -27,12 +27,14 @@ these, and the template never changes them, so template updates merge cleanly.
 | `resources/views/blocks` | Blade previews for the site's blocks. |
 | `resources/css/site/theme.css` | Design tokens: colors, fonts, sizes, content widths, default gaps. Shared with the frontend. |
 | `resources/css/site/fonts.css`, `typography.css` | Web fonts and base text styles, written against the classes blocks have in the editor (`wp-block-paragraph`, `wp-block-heading`, …), which the frontend's blocks carry too. Shared with the frontend. |
+| `resources/css/site/buttons.css` | The button block: its default look, colours and styles. Shared with the frontend, which renders the block with the same markup. |
 | `resources/css/site/editor.css` | Editor-only styles. |
 | `resources/js/site/*.js` | Editor scripts. Loaded automatically. |
 | `resources/site/site.theme.js` | Additions to theme.json. |
 
-`theme.css`, `fonts.css` and `typography.css` are the same three files as the
-frontend's `src/site/` copies. Change them in one place and copy them across.
+`theme.css`, `fonts.css`, `typography.css` and `buttons.css` are the same four
+files as the frontend's `src/site/` copies. Change them in one place and copy
+them across.
 
 ## Font sizes
 

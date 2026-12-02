@@ -12,6 +12,8 @@ Put here whatever is specific to this site:
   - `sage/allowed_block_types` – add or remove editor blocks (ACF blocks in
     `app/Blocks` are allowed automatically)
   - `sage/frontend_rebuild_post_types` – which post types trigger a frontend rebuild
+  - `sage/post_title_block` – the post title block new posts start with, per
+    post type; return `false` to leave a post type without one
 
 Classes (ACF Composer blocks, fields, options) still go in `app/Blocks`,
 `app/Fields` and `app/Options`; post types and taxonomies in `config/poet.php`.

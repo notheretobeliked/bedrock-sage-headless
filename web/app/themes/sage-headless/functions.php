@@ -47,7 +47,7 @@ Application::configure()
 |
 */
 
-collect(['preview-integration', 'setup', 'filters', 'blocks'])
+collect(['preview-integration', 'setup', 'filters', 'blocks', 'post-title'])
     ->each(function ($file) {
         if (! locate_template($file = "app/{$file}.php", true, true)) {
             wp_die(

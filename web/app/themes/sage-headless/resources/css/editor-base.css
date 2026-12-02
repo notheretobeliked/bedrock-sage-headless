@@ -41,9 +41,11 @@
 	@apply max-w-wide mx-auto;
 }
 
-/* Keep the post title compact in the editor (it isn't rendered on the front
-   end — the frontend uses its own heading styles). */
-h1.wp-block-post-title {
+/* Keep the editor's own title field compact: it is not part of the page (the
+   frontend draws the title where the post title block is). The block itself
+   shares the field's wp-block-post-title class and takes the site's heading
+   styles, so only the field is selected here. */
+h1.editor-post-title {
 	@apply text-base text-left mb-8;
 }
 

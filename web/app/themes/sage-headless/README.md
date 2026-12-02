@@ -38,6 +38,24 @@ these, and the template never changes them, so template updates merge cleanly.
 files as the frontend's `src/site/` copies. Change them in one place and copy
 them across.
 
+## Post titles
+
+The frontend draws a post's title where its content has a post title block
+(`core/post-title`), so `app/post-title.php` makes sure posts have one:
+
+- Every public post type except pages starts new posts with the block, locked
+  against removal (it can be moved and styled). Post types a site registers,
+  through Poet or otherwise, are covered without any code; a block template
+  the site set for a post type is kept, with the title block put first.
+- `wp headless add-post-titles` adds the block to the top of existing posts
+  that lack one. `--dry-run` reports the counts without changing anything,
+  `--post-type=post,project` limits it, and running it again changes nothing.
+  It writes the content directly: no revision, no new modified date. On staging
+  and production it queues a frontend rebuild.
+
+Filter `sage/post_title_block` (from `app/site/`) to change the block for a
+post type, or return `false` to leave a post type out of both.
+
 ## Font sizes
 
 A block with a font size has the class `has-{size}-font-size`, in the editor and

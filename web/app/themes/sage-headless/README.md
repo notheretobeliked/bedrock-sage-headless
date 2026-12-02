@@ -25,7 +25,7 @@ these, and the template never changes them, so template updates merge cleanly.
 | `app/Blocks`, `app/Fields`, `app/Options` | ACF Composer classes. Blocks are allowed in the editor automatically. |
 | `config/poet.php` | Post types and taxonomies. |
 | `resources/views/blocks` | Blade previews for the site's blocks. |
-| `resources/css/site/theme.css` | Design tokens: colors, fonts, sizes, content widths. Shared with the frontend. |
+| `resources/css/site/theme.css` | Design tokens: colors, fonts, sizes, content widths, default gaps. Shared with the frontend. |
 | `resources/css/site/fonts.css`, `typography.css` | Web fonts and base text styles. Shared with the frontend. |
 | `resources/css/site/editor.css` | Editor-only styles. |
 | `resources/js/site/*.js` | Editor scripts. Loaded automatically. |
@@ -38,5 +38,14 @@ frontend's `src/site/` copies. Change them in one place and copy them across.
 
 `theme.json` in this folder holds the editor's fixed settings. The build
 generates the real one (`public/build/assets/theme.json`) by adding the colors,
-fonts and font sizes from `resources/css/site/theme.css` and the content widths
-(`--container-content`, `--container-wide`) from the same file.
+fonts and font sizes from `resources/css/site/theme.css` and, through
+`resources/layout.theme.js`, two more things from the same file:
+
+- the content widths (`--container-content`, `--container-wide`),
+- the default gap of a Columns and a Buttons block (`--columns-gap`,
+  `--buttons-gap`), written as each block's `blockGap`. "Block spacing" is
+  switched on for those two blocks only, so an editor can override the default.
+  WordPress draws a block-level `blockGap` only when block spacing is on for the
+  whole theme, which this theme leaves off (it would space every block with top
+  margins), so the gap an editor sees comes from the same token through
+  `resources/css/editor-base.css`.

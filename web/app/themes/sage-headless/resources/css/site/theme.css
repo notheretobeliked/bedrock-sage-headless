@@ -5,7 +5,7 @@
  *
  * The site's design tokens. The backend build turns the colors, fonts and font
  * sizes into the block editor's palette (theme.json), and both sides take the
- * content widths from here.
+ * content widths and the default gaps from here.
  */
 @theme {
 	--font-sans: Inter, sans-serif;
@@ -62,4 +62,10 @@
 	   max-w-wide, and as the editor's contentSize / wideSize. */
 	--container-content: 768px;
 	--container-wide: 1100px;
+
+	/* Default gaps, for a block an editor gave none: between the columns of a
+	   Columns block, and between the buttons of a Buttons block. The frontend
+	   and the editor both read them from here. */
+	--columns-gap: 1rem;
+	--buttons-gap: 0.5rem;
 }

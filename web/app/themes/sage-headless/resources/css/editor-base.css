@@ -26,10 +26,14 @@
 	@apply mb-0;
 }
 
-/* Columns: the frontend's default gutter (overridden per block when an editor
-   sets a block spacing). */
+/* Default gaps: a Columns or Buttons block with no gap of its own takes the
+   site's token (site/theme.css), as on the frontend. A gap an editor sets on
+   the block still wins. */
 .wp-block-columns {
-	@apply gap-4;
+	gap: var(--columns-gap, 1rem);
+}
+.wp-block-buttons {
+	gap: var(--buttons-gap, 0.5rem);
 }
 
 /* Wide alignment preview (the SvelteKit frontend owns the rendered width). */

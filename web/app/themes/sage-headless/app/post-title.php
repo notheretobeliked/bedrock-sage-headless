@@ -11,7 +11,8 @@
  *   block template that starts with the block, locked against removal (it can still be moved and
  *   styled). This covers post types a site registers, e.g. through Poet,
  *   without per-site code;
- * - `wp headless add-post-titles` adds the block to existing posts that lack it.
+ * - `wp headless add-post-titles` adds the block to existing posts that lack it,
+ *   leaving alone posts that already open with a heading of their own.
  *
  * Pages are left alone: a page's title is often not shown at all (a home page,
  * a landing page), so an editor adds the block where it is wanted.
@@ -78,6 +79,26 @@ function has_post_title_block(array $blocks): bool
 }
 
 /**
+ * Whether parsed content opens with a hand-made title: a level 1 or 2 heading
+ * as its first block. Content written before the post title block existed
+ * often starts this way, and adding the block there would show two titles.
+ */
+function opens_with_heading(array $blocks): bool
+{
+    foreach ($blocks as $block) {
+        // parse_blocks() yields nameless entries for whitespace between blocks.
+        if (empty($block['blockName'])) {
+            continue;
+        }
+
+        return $block['blockName'] === 'core/heading'
+            && in_array((int) ($block['attrs']['level'] ?? 2), [1, 2], true);
+    }
+
+    return false;
+}
+
+/**
  * Start each post type's default block template with the post title block.
  *
  * Runs once every post type is registered, whoever registered it. A template a
@@ -127,7 +148,7 @@ function add_post_titles_command($args, $options): void
         return;
     }
 
-    $totals = ['posts' => 0, 'has' => 0, 'added' => 0];
+    $totals = ['posts' => 0, 'has' => 0, 'heading' => 0, 'added' => 0];
     $rows = [];
 
     foreach ($types as $post_type) {
@@ -144,13 +165,20 @@ function add_post_titles_command($args, $options): void
             'suppress_filters' => true,
         ]);
 
-        $row = ['post type' => $post_type, 'posts' => count($ids), 'already have it' => 0, 'added' => 0];
+        $row = ['post type' => $post_type, 'posts' => count($ids), 'already have it' => 0, 'opens with a heading' => 0, 'added' => 0];
 
         foreach ($ids as $id) {
             $content = (string) get_post_field('post_content', $id, 'raw');
+            $blocks = parse_blocks($content);
 
-            if (has_post_title_block(parse_blocks($content))) {
+            if (has_post_title_block($blocks)) {
                 $row['already have it']++;
+
+                continue;
+            }
+
+            if (opens_with_heading($blocks)) {
+                $row['opens with a heading']++;
 
                 continue;
             }
@@ -172,6 +200,7 @@ function add_post_titles_command($args, $options): void
         $rows[] = $row;
         $totals['posts'] += $row['posts'];
         $totals['has'] += $row['already have it'];
+        $totals['heading'] += $row['opens with a heading'];
         $totals['added'] += $row['added'];
     }
 
@@ -180,14 +209,17 @@ function add_post_titles_command($args, $options): void
             'post type' => $row['post type'],
             'posts' => $row['posts'],
             'already have it' => $row['already have it'],
+            'opens with a heading' => $row['opens with a heading'],
             'would add' => $row['added'],
         ], $rows);
     }
 
     \WP_CLI\Utils\format_items('table', $rows, array_keys($rows[0]));
 
+    $skipped = "{$totals['has']} already have it, {$totals['heading']} open with a heading of their own and were left alone";
+
     if ($dry_run) {
-        \WP_CLI::success("Dry run: {$totals['added']} of {$totals['posts']} posts would get the title block; {$totals['has']} already have it. Nothing was changed.");
+        \WP_CLI::success("Dry run: {$totals['added']} of {$totals['posts']} posts would get the title block; {$skipped}. Nothing was changed.");
 
         return;
     }
@@ -197,7 +229,7 @@ function add_post_titles_command($args, $options): void
         schedule_frontend_rebuild();
     }
 
-    \WP_CLI::success("Added the title block to {$totals['added']} of {$totals['posts']} posts; {$totals['has']} already had it.");
+    \WP_CLI::success("Added the title block to {$totals['added']} of {$totals['posts']} posts; {$skipped}.");
 }
 
 if (defined('WP_CLI') && WP_CLI) {
@@ -205,8 +237,10 @@ if (defined('WP_CLI') && WP_CLI) {
         'shortdesc' => 'Adds the post title block to the top of existing posts that lack one.',
         'longdesc' => implode("\n", [
             'Covers every public post type except pages (the ones whose new posts start',
-            'with the block). Safe to run again: posts that have the block are skipped.',
-            'Drafts, scheduled, pending and private posts are included; trash is not.',
+            'with the block). Safe to run again: posts that have the block are skipped, and',
+            'so is a post whose first block is a level 1 or 2 heading, since that heading',
+            'is its title already. Drafts, scheduled, pending and private posts are',
+            'included; trash is not.',
             '',
             '## EXAMPLES',
             '',
